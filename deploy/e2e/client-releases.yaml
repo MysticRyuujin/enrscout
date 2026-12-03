@@ -18,12 +18,17 @@ releases:
     url: https://github.com/besu-eth/besu/releases/tag/26.11.3
     latest: 26.11.3
     latest_url: https://github.com/besu-eth/besu/releases/tag/26.11.3
-  # No release yet. go-ethereum#36247 is open.
+  # v1.17.11 schedules Amsterdam on Hoodi at amsterdamTime 1797361944 (ethereum/go-ethereum#36247).
   - fork: Glamsterdam
     network: hoodi
     layer: el
     client: Geth
     fork_time: 1797361944
+    min_versions: ["1.17.11"]
+    released: 2026-12-03
+    url: https://github.com/ethereum/go-ethereum/releases/tag/v1.17.11
+    latest: 1.17.11
+    latest_url: https://github.com/ethereum/go-ethereum/releases/tag/v1.17.11
   # No release yet. NethermindEth/nethermind#16447 is open.
   - fork: Glamsterdam
     network: hoodi
