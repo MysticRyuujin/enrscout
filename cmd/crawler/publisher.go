@@ -325,6 +325,7 @@ func (p *publisher) recordPublished(ctx context.Context, m *snapshot.Manifest, g
 		p.aggregatesPrunedAt = time.Now()
 	}
 	p.recordReadiness(ctx, byNet, now)
+	updateENRCensusMetrics(byNet)
 	mLastPublish.Set(float64(now.Unix()))
 	for _, g := range gens {
 		mSnapshotNodes.WithLabelValues(g.network).Set(float64(g.count))

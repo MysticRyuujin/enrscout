@@ -74,6 +74,26 @@ var (
 		Name: "enrscout_crawler_nodeset_class_size",
 		Help: "Retained nodes by capacity class (verified, classified, unclassified, fallback).",
 	}, []string{"class"})
+	mENRSize = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "enrscout_crawler_enr_size_bytes",
+		Help: "Encoded ENR size in published rows at the 0.5, 0.9 and 0.99 quantiles and the maximum (1).",
+	}, []string{"network", "layer", "quantile"})
+	mENRPQHashOverflow = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "enrscout_crawler_enr_pq_hash_overflow_nodes",
+		Help: "Published rows whose ENR would exceed 300 bytes with one more 2-byte key and 32-byte value, the PQ key hash of ethereum/devp2p#294.",
+	}, []string{"network", "layer"})
+	mENRKeyNodes = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "enrscout_crawler_enr_key_nodes",
+		Help: "Published rows whose ENR carries each known key; other counts rows with any unlisted key.",
+	}, []string{"network", "layer", "key"})
+	mCLConnections = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "enrscout_crawler_cl_connections_total",
+		Help: "Established libp2p connections by direction, transport and key exchange (TLS group for QUIC, noise for TCP).",
+	}, []string{"direction", "transport", "kex"})
+	mCLIdentifiedConnections = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "enrscout_crawler_cl_identified_connections_total",
+		Help: "libp2p connections on which identify completed, counted once each, by client, direction, transport and key exchange.",
+	}, []string{"client", "direction", "transport", "kex"})
 	mCapacityEvictions = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "enrscout_crawler_capacity_evictions_total",
 		Help: "Nodes evicted at capacity to admit a higher-priority record, by evicted class.",
@@ -314,6 +334,18 @@ func observeCLMetadata(set *nodeset.Set, direction string, id enode.ID, fp enric
 		mCLCGCCompare.WithLabelValues(client, "mismatch").Inc()
 		slog.Info("consensus custody mismatch", "node", id, "direction", direction, "client", fp.Client, "version", fp.Version, "enr_cgc", enrCGC, "metadata_cgc", md.CGC)
 	}
+}
+
+func observeCLConnection(kx enrich.ConnKeyExchange) {
+	if !kx.Identified {
+		mCLConnections.WithLabelValues(kx.Direction, kx.Transport, kx.KEX).Inc()
+		return
+	}
+	client := clientname.Canonical(layerCL, kx.Client)
+	if !clientname.Recognized(layerCL, client) {
+		client = clientname.Other
+	}
+	mCLIdentifiedConnections.WithLabelValues(client, kx.Direction, kx.Transport, kx.KEX).Inc()
 }
 
 func rejectReason(obs nodeset.Observation) string {

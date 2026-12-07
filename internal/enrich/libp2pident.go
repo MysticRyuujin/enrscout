@@ -95,6 +95,10 @@ type CLFingerprinter struct {
 	inboundLoop sync.WaitGroup
 	inbound     sync.WaitGroup
 	closeOnce   sync.Once
+
+	connSub      event.Subscription
+	connNotifiee libp2pnetwork.Notifiee
+	connLoop     sync.WaitGroup
 }
 
 type InboundCLFingerprint struct {
@@ -298,7 +302,12 @@ func (f *CLFingerprinter) Close() error {
 		if f.sub != nil {
 			f.sub.Close()
 		}
+		if f.connSub != nil {
+			f.host.Network().StopNotify(f.connNotifiee)
+			f.connSub.Close()
+		}
 		f.inboundLoop.Wait()
+		f.connLoop.Wait()
 		f.inbound.Wait()
 		err = f.host.Close()
 	})

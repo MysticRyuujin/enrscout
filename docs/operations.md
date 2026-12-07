@@ -33,6 +33,13 @@ disconnect-reason, status, queue, and attempt-count dimensions; use
 `enrscout_crawler_fingerprint_nodes` for coverage and
 `enrscout_crawler_advertiser_inbound_total` plus
 `enrscout_crawler_fingerprint_disconnect_reasons_total` for admission diagnostics.
+Post-quantum readiness (ethereum/devp2p#294) has two sources. `enrscout_crawler_enr_size_bytes`,
+`enrscout_crawler_enr_pq_hash_overflow_nodes` and `enrscout_crawler_enr_key_nodes` describe the
+published records at each publish. `enrscout_crawler_cl_connections_total` and
+`enrscout_crawler_cl_identified_connections_total` count each libp2p connection by its key exchange:
+the negotiated TLS group on QUIC (`X25519MLKEM768` is the hybrid post-quantum group), `noise` on TCP.
+The crawler prefers the hybrid group in both roles. So a classical group on an inbound connection
+means that the peer did not offer the hybrid group; on an outbound one, the peer did not choose it.
 `--resolve-rate` limits discovery candidates fed to resolution, not packets. Active
 EL and CL fingerprint dials additionally share per-target IPv4 `/32` and IPv6 `/64`
 token buckets. Rolling seven-day HyperLogLog metrics are persisted in 169 hourly

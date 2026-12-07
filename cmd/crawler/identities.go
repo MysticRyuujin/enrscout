@@ -248,6 +248,9 @@ func newIdentityRuntime(ctx context.Context, cr *crawler, families []string, res
 			} else {
 				identity.cl.ShareInboundBudget(clfp)
 			}
+			if err := identity.cl.WatchConnections(observeCLConnection); err != nil {
+				return nil, err
+			}
 			if err := identity.cl.WatchInbound(func() []byte {
 				state, _ := netconf.CLForkStateAt(spec.Network, time.Now())
 				return state.ENRForkID()
