@@ -80,7 +80,7 @@ var (
 	}, []string{"network", "layer", "quantile"})
 	mENRPQHashOverflow = promauto.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "enrscout_crawler_enr_pq_hash_overflow_nodes",
-		Help: "Published rows whose ENR would exceed 300 bytes with one more 2-byte key and 32-byte value, the PQ key hash of ethereum/devp2p#294.",
+		Help: "Published rows whose ENR would exceed 300 bytes with one more 2-byte key and 32-byte value, the PQ key hash of ethereum/network-specs#294.",
 	}, []string{"network", "layer"})
 	mENRKeyNodes = promauto.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "enrscout_crawler_enr_key_nodes",

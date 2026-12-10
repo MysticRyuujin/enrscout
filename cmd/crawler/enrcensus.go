@@ -13,7 +13,7 @@ import (
 	"github.com/MysticRyuujin/enrscout/internal/nodeset"
 )
 
-// pqHashEntrySize is the transition entry of ethereum/devp2p#294: a 32-byte public-key hash.
+// pqHashEntrySize is the transition entry of ethereum/network-specs#294: a 32-byte public-key hash.
 // The issue names no key, so a 2-byte key is assumed.
 const pqHashEntrySize = 3 + 33
 
