@@ -33,7 +33,7 @@ disconnect-reason, status, queue, and attempt-count dimensions; use
 `enrscout_crawler_fingerprint_nodes` for coverage and
 `enrscout_crawler_advertiser_inbound_total` plus
 `enrscout_crawler_fingerprint_disconnect_reasons_total` for admission diagnostics.
-Post-quantum readiness (ethereum/devp2p#294) has two sources. `enrscout_crawler_enr_size_bytes`,
+Post-quantum readiness (ethereum/network-specs#294) has two sources. `enrscout_crawler_enr_size_bytes`,
 `enrscout_crawler_enr_pq_hash_overflow_nodes` and `enrscout_crawler_enr_key_nodes` describe the
 published records at each publish. `enrscout_crawler_cl_connections_total` and
 `enrscout_crawler_cl_identified_connections_total` count each libp2p connection by its key exchange:
