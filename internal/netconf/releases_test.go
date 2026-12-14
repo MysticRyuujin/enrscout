@@ -46,19 +46,20 @@ func TestClientReleaseTableValidate(t *testing.T) {
 		mutate func(*ClientRelease)
 		err    string
 	}{
-		"non-canonical client": {func(r *ClientRelease) { r.Client = "geth" }, "canonical"},
-		"other-layer client":   {func(r *ClientRelease) { r.Layer = "cl" }, "canonical"},
-		"bad layer":            {func(r *ClientRelease) { r.Layer = "execution" }, "layer"},
-		"missing fork time":    {func(r *ClientRelease) { r.ForkTime = 0 }, "fork_time"},
-		"dev build floor":      {func(r *ClientRelease) { r.MinVersions = []string{"1.18.0-rc.1"} }, "not a release"},
-		"unparsable floor":     {func(r *ClientRelease) { r.MinVersions = []string{"latest"} }, "not a release"},
-		"unknown network":      {func(r *ClientRelease) { r.Network = "sepoila" }, "unknown network"},
-		"script url":           {func(r *ClientRelease) { r.URL = "javascript:alert(1)" }, "http(s)"},
-		"script latest url":    {func(r *ClientRelease) { r.LatestURL = "javascript:alert(1)" }, "http(s)"},
-		"latest below floor":   {func(r *ClientRelease) { r.Latest = "1.17.5" }, "meets min_versions"},
-		"latest rc":            {func(r *ClientRelease) { r.Latest = "1.17.8-rc.1" }, "meets min_versions"},
-		"latest without floor": {func(r *ClientRelease) { r.MinVersions, r.Latest = nil, "1.17.7" }, "meets min_versions"},
-		"released not a date":  {func(r *ClientRelease) { r.Released = "Oct 16" }, "YYYY-MM-DD"},
+		"non-canonical client":  {func(r *ClientRelease) { r.Client = "geth" }, "canonical"},
+		"other-layer client":    {func(r *ClientRelease) { r.Layer = "cl" }, "canonical"},
+		"bad layer":             {func(r *ClientRelease) { r.Layer = "execution" }, "layer"},
+		"missing fork time":     {func(r *ClientRelease) { r.ForkTime = 0 }, "fork_time"},
+		"dev build floor":       {func(r *ClientRelease) { r.MinVersions = []string{"1.18.0-rc.1"} }, "not a release"},
+		"unparsable floor":      {func(r *ClientRelease) { r.MinVersions = []string{"latest"} }, "not a release"},
+		"unknown network":       {func(r *ClientRelease) { r.Network = "sepoila" }, "unknown network"},
+		"script url":            {func(r *ClientRelease) { r.URL = "javascript:alert(1)" }, "http(s)"},
+		"script latest url":     {func(r *ClientRelease) { r.LatestURL = "javascript:alert(1)" }, "http(s)"},
+		"script prerelease url": {func(r *ClientRelease) { r.PrereleaseURL = "javascript:alert(1)" }, "http(s)"},
+		"latest below floor":    {func(r *ClientRelease) { r.Latest = "1.17.5" }, "meets min_versions"},
+		"latest rc":             {func(r *ClientRelease) { r.Latest = "1.17.8-rc.1" }, "meets min_versions"},
+		"latest without floor":  {func(r *ClientRelease) { r.MinVersions, r.Latest = nil, "1.17.7" }, "meets min_versions"},
+		"released not a date":   {func(r *ClientRelease) { r.Released = "Oct 16" }, "YYYY-MM-DD"},
 	} {
 		r := good
 		tc.mutate(&r)

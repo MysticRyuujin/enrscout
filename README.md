@@ -187,6 +187,8 @@ releases:
     url: https://github.com/NethermindEth/nethermind/releases/tag/2.2.0
     latest: 2.2.1 # optional: newest fork-ready release to recommend; must meet min_versions; set it when there are several floors
     latest_url: https://github.com/NethermindEth/nethermind/releases/tag/2.2.1
+    # prerelease: "2.2.2-rc.1"  # a release candidate; alone when no release schedules the fork, or beside min_versions for a later fix
+    # prerelease_url: https://github.com/NethermindEth/nethermind/releases/tag/2.2.2-rc.1  # links the pre-release beside min_versions
     # unscheduled_in: ["2.2.1"]  # for a cancelled fork: the first release that drops it again
 ```
 

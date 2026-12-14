@@ -31,6 +31,7 @@ type ClientRelease struct {
 	// versions from MinVersions up to it are the ones that still schedule it.
 	UnscheduledIn []string `json:"unscheduled_in,omitempty" yaml:"unscheduled_in,omitempty"`
 	Prerelease    string   `json:"prerelease,omitempty" yaml:"prerelease,omitempty"`
+	PrereleaseURL string   `json:"prerelease_url,omitempty" yaml:"prerelease_url,omitempty"`
 	Released      string   `json:"released,omitempty" yaml:"released,omitempty"`
 	URL           string   `json:"url,omitempty" yaml:"url,omitempty"`
 	Latest        string   `json:"latest,omitempty" yaml:"latest,omitempty"`
@@ -105,6 +106,8 @@ func (t ClientReleaseTable) Validate() error {
 			errs = append(errs, fmt.Errorf("%s: url %q is not an http(s) URL", key, r.URL))
 		case r.LatestURL != "" && !httpURL(r.LatestURL):
 			errs = append(errs, fmt.Errorf("%s: latest_url %q is not an http(s) URL", key, r.LatestURL))
+		case r.PrereleaseURL != "" && !httpURL(r.PrereleaseURL):
+			errs = append(errs, fmt.Errorf("%s: prerelease_url %q is not an http(s) URL", key, r.PrereleaseURL))
 		case r.Latest != "" && ReleaseStatus(r.MinVersions, r.Latest) != ReleaseMeets:
 			errs = append(errs, fmt.Errorf("%s: latest %q is not a release that meets min_versions", key, r.Latest))
 		case r.Layer != "el" && r.Layer != "cl":

@@ -208,6 +208,7 @@ export interface ClientRelease {
   fork_time?: number;
   outdated?: boolean;
   prerelease?: string;
+  prerelease_url?: string;
   released?: string;
   url?: string;
   latest?: string;
