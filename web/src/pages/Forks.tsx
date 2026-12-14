@@ -229,10 +229,7 @@ function releaseText(r?: ClientRelease, mode?: ForkMode): string {
       : " · no fix yet";
     return `affected from ${r.min_versions.join(" / ")}${fixed}`;
   }
-  if (r.min_versions?.length)
-    return r.prerelease
-      ? `✓ ${r.min_versions.join(" / ")} · pre-release ${r.prerelease}`
-      : `✓ ${r.min_versions.join(" / ")}`;
+  if (r.min_versions?.length) return `✓ ${r.min_versions.join(" / ")}`;
   if (r.prerelease) return `pre-release ${r.prerelease}`;
   return "no release yet";
 }
@@ -247,27 +244,26 @@ function ReleaseLink({ text, url }: { text: string; url?: string }) {
   );
 }
 
-function ReleaseLinks({ r }: { r: ClientRelease }) {
-  if (r.outdated || !r.min_versions?.length || !r.prerelease)
-    return <ReleaseLink text={releaseText(r)} url={r.url} />;
-  return (
-    <>
-      <ReleaseLink text={`✓ ${r.min_versions.join(" / ")}`} url={r.url} />
-      {" · "}
-      <ReleaseLink
-        text={`pre-release ${r.prerelease}`}
-        url={r.prerelease_url}
-      />
-    </>
-  );
-}
-
 function LatestRelease({ r }: { r: ClientRelease }) {
   if (!hasRelease(r)) return <>-</>;
-  if (r.latest) return <ReleaseLink text={r.latest} url={r.latest_url} />;
-  if (r.min_versions!.length === 1)
-    return <ReleaseLink text={r.min_versions![0]} url={r.url} />;
-  return <>-</>;
+  const final = r.latest ? (
+    <ReleaseLink text={r.latest} url={r.latest_url} />
+  ) : r.min_versions!.length === 1 ? (
+    <ReleaseLink text={r.min_versions![0]} url={r.url} />
+  ) : null;
+  if (!r.prerelease) return final ?? <>-</>;
+  const rc = (
+    <ReleaseLink text={`pre-release ${r.prerelease}`} url={r.prerelease_url} />
+  );
+  return final ? (
+    <>
+      {final}
+      {" · "}
+      {rc}
+    </>
+  ) : (
+    rc
+  );
 }
 
 const VERSION_BADGE: Record<string, string> = {
@@ -918,19 +914,17 @@ export default function Forks() {
                       <td>{r.client}</td>
                       <td>{layerName(r.layer)}</td>
                       <td className={hasRelease(r) ? "rd-rel ok" : "rd-rel"}>
-                        {rowCancelled && !r.outdated ? (
-                          <ReleaseLink
-                            text={
-                              r.min_versions?.join(" / ") ??
-                              (r.prerelease
-                                ? `pre-release ${r.prerelease}`
-                                : "-")
-                            }
-                            url={r.url}
-                          />
-                        ) : (
-                          <ReleaseLinks r={r} />
-                        )}
+                        <ReleaseLink
+                          text={
+                            rowCancelled && !r.outdated
+                              ? (r.min_versions?.join(" / ") ??
+                                (r.prerelease
+                                  ? `pre-release ${r.prerelease}`
+                                  : "-"))
+                              : releaseText(r)
+                          }
+                          url={r.url}
+                        />
                       </td>
                       <td>
                         {rowCancelled ? (
