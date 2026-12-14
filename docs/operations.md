@@ -123,7 +123,9 @@ As each client ships a release that carries the schedule:
 1. Confirm the schedule in the tagged source or the release's chain configuration. A release note
    alone is not proof.
 2. Set `fork_time` to the activation you checked against, and add the version to `min_versions`.
-   A release candidate goes in `prerelease` instead. A backport to an older release line gets its
+   A release candidate goes in `prerelease` instead. A release candidate with fork fixes after a
+   fork-ready release goes in `prerelease` beside `min_versions`, with `prerelease_url`, and the
+   page shows both. A backport to an older release line gets its
    own floor in `min_versions`. A later release on a line already listed does not change the
    floor. Set it as `latest` and `latest_url`, so the page recommends it for its fixes.
 3. Edit the release file. Comment each entry with where you verified the schedule. The API reloads
