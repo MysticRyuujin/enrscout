@@ -5,7 +5,7 @@ go 1.26.0
 toolchain go1.26.6
 
 require (
-	github.com/aws/aws-sdk-go-v2 v1.49.0
+	github.com/aws/aws-sdk-go-v2 v1.49.1
 	github.com/aws/aws-sdk-go-v2/service/route53 v1.73.3
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
 	github.com/ethereum/go-ethereum v1.17.11
@@ -42,7 +42,7 @@ require (
 	github.com/apache/arrow-go/v18 v18.5.2 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.15 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.15 // indirect
-	github.com/aws/smithy-go v1.28.11 // indirect
+	github.com/aws/smithy-go v1.29.0 // indirect
 	github.com/benbjohnson/clock v1.3.5 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bits-and-blooms/bitset v1.20.0 // indirect
