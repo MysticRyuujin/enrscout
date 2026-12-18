@@ -177,6 +177,7 @@ func TestGlamsterdamTransition(t *testing.T) {
 	}{
 		{"sepolia", sepoliaGlamsterdam, 353024, "268956b6", "6c1d9423", "74d01459", "669e6c11"},
 		{"hoodi", hoodiGlamsterdam, 143616, "23aa1351", "3ae0b2e6", "c6ecb76c", "5ad30129"},
+		{"mainnet", mainnetGlamsterdam, 505600, "07c9462e", "b58019c7", "8c9f62fe", "ce2153ed"},
 	} {
 		n, _ := Get(net.name)
 		for _, tc := range []struct {
