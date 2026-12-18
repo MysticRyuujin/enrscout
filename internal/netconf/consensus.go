@@ -343,7 +343,7 @@ func compiledCL(name, gvr string, genesisTime uint64, forks []namedFork, bpos []
 var (
 	mainnetCL = compiledCL("mainnet", "4b363db94e286120d76eb905340fdd4e54bfe9f06bf33ff6cf5ad27f511bfe95", 1606824023,
 		[]namedFork{{"phase0", 0, "00000000"}, {"altair", 74240, "01000000"}, {"bellatrix", 144896, "02000000"}, {"capella", 194048, "03000000"},
-			{"deneb", 269568, "04000000"}, {"electra", 364032, "05000000"}, {"fulu", 411392, "06000000"}},
+			{"deneb", 269568, "04000000"}, {"electra", 364032, "05000000"}, {"fulu", 411392, "06000000"}, {"gloas", 505600, "07000000"}},
 		[]blobParams{{412672, 15}, {419072, 21}})
 	hoodiCL = compiledCL("hoodi", "212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f", 1742213400,
 		[]namedFork{{"phase0", 0, "10000910"}, {"altair", 0, "20000910"}, {"bellatrix", 0, "30000910"}, {"capella", 0, "40000910"},

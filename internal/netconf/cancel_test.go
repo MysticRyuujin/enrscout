@@ -422,7 +422,7 @@ func TestNodeOnSeveralCancelledForksReadsAffected(t *testing.T) {
 func TestCancelledHashesStayInTheMembershipWindow(t *testing.T) {
 	n := freshNetwork(t, "mainnet")
 	if _, err := ApplyCancellations([]CancelledFork{{Network: "mainnet", Fork: "Future",
-		CL: &CancelledCLFork{Name: "gloas", Epoch: 500000, Version: "07000000"}}}); err != nil {
+		CL: &CancelledCLFork{Name: "heze", Epoch: 600000, Version: "08000000"}}}); err != nil {
 		t.Fatal(err)
 	}
 	n.load()

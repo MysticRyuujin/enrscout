@@ -15,6 +15,7 @@ import (
 const (
 	hoodiGlamsterdam   = 1797361944
 	sepoliaGlamsterdam = 1791294816
+	mainnetGlamsterdam = 1800974423
 )
 
 func TestForkTargetSepoliaGlamsterdam(t *testing.T) {
@@ -52,13 +53,13 @@ func TestForkTargetSepoliaGlamsterdam(t *testing.T) {
 }
 
 func TestForkTargetNoneScheduled(t *testing.T) {
-	// Well after Fusaka and its blob-parameter forks, with nothing newer configured.
-	target, err := ForkTargetAt("mainnet", time.Date(2026, 9, 24, 0, 0, 0, 0, time.UTC))
+	// Past the Glamsterdam tracking grace, with nothing newer configured.
+	target, err := ForkTargetAt("sepolia", time.Unix(sepoliaGlamsterdam, 0).Add(ForkTrackingGrace+24*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if target.EL != nil || target.CL != nil || target.Phase() != PhaseNone {
-		t.Fatalf("mainnet target = %+v, want none", target)
+		t.Fatalf("sepolia target = %+v, want none", target)
 	}
 }
 
