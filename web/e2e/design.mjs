@@ -109,6 +109,8 @@ const RULES = {
   },
   // A select shows only its chosen option, so a label wider than the box is silently clipped.
   selectLabelsFit() {
+    // Chromium reserves 16px for the arrow, and sizes an auto-width select to fit exactly.
+    const NATIVE_ARROW = 16;
     const canvas = document.createElement("canvas").getContext("2d");
     const out = [];
     for (const sel of document.querySelectorAll("select")) {
@@ -121,7 +123,7 @@ const RULES = {
         sel.clientWidth -
         parseFloat(cs.paddingLeft) -
         parseFloat(cs.paddingRight) -
-        20;
+        NATIVE_ARROW;
       if (text > room)
         out.push(
           `"${label}" needs ${Math.ceil(text)}px, has ${Math.floor(room)}px`,
