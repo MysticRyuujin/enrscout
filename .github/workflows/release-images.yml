@@ -142,6 +142,8 @@ jobs:
         with:
           context: .
           file: ${{ matrix.dockerfile }}
+          # A cached apk upgrade would miss later Alpine fixes; only web has this stage.
+          no-cache-filters: runtime
           platforms: linux/${{ matrix.arch }}
           provenance: true
           sbom: true
