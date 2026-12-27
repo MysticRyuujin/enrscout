@@ -28,6 +28,10 @@ func TestClassifyHosting(t *testing.T) {
 		{202613, "Aruba S.p.A."},
 		{2734, "CoreSite"},
 		{22612, "Namecheap, Inc."},
+		{199524, "G-Core Labs S.A."},
+		{50340, "JSC Selectel"},
+		{26042, "FiberState, LLC"},
+		{12876, "Scaleway SAS"},
 	}
 	for _, tc := range hosting {
 		if hosting, _ := HostingClassification(tc.asn, tc.org); !hosting {
@@ -64,6 +68,13 @@ func TestHostingClassificationKnown(t *testing.T) {
 		{16591, "Google Fiber Inc.", false, true},
 		{7922, "Comcast Cable Communications, LLC", false, false},
 		{0, "", false, false},
+		{29447, "Scaleway SAS", false, true},
+		// VPN egress hides the source, so it stays unknown.
+		{9009, "M247 Europe SRL", false, false},
+		{212238, "Datacamp Limited", false, false},
+		{39351, "31173 Services AB", false, false},
+		{213459, "Snowd Security OU", false, false},
+		{137409, "GSL Networks Pty LTD", false, false},
 	}
 	for _, tc := range tests {
 		hosting, known := HostingClassification(tc.asn, tc.org)
