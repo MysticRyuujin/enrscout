@@ -475,7 +475,7 @@ export default function Overview() {
             color={() => color}
           />
           <BarList
-            title="Hosting / ASN"
+            title="Network operators"
             rows={topN(stats.by_org, 12)}
             total={stats.total}
             color={() => color}

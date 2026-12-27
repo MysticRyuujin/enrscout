@@ -22,6 +22,7 @@ import (
 	dto "github.com/prometheus/client_model/go"
 
 	"github.com/MysticRyuujin/enrscout/internal/distinct"
+	"github.com/MysticRyuujin/enrscout/internal/enrich/geotest"
 	"github.com/MysticRyuujin/enrscout/internal/netconf"
 	"github.com/MysticRyuujin/enrscout/internal/netconf/netconftest"
 	"github.com/MysticRyuujin/enrscout/internal/nodeset"
@@ -517,6 +518,86 @@ func TestRestoreSkipsUnconfiguredNetworks(t *testing.T) {
 	}
 	if len(m.Networks) != 2 {
 		t.Errorf("returned manifest has %d networks, want the full stored set of 2", len(m.Networks))
+	}
+}
+
+func TestRestoreBackfillsMissingGeo(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.NewFS(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	layout := snapshot.Layout{}
+	gen := time.Unix(1700000000, 0)
+
+	set := nodeset.NewWithLimit(0)
+	set.Observe(mainnetNode(t), "v5", gen)
+	data, err := set.ParquetForNetwork("mainnet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := nodeset.RowsFromParquet(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := func(tag, ip string) nodeset.Row {
+		r := base[0]
+		r.ID = r.ID[:len(r.ID)-1] + tag
+		r.IP, r.IP6 = ip, ""
+		return r
+	}
+	missing := row("1", "8.8.8.1")
+	stored := row("2", "8.8.8.2")
+	stored.ASN, stored.Org, stored.Country, stored.Lat, stored.Lon, stored.Geolocated = 64501, "Stored", "FR", 48, 2, true
+	zero := row("3", "8.8.9.3")
+	zero.Geolocated = true
+	data, err = nodeset.ParquetFromRows([]nodeset.Row{missing, stored, zero})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := layout.GenerationKey("mainnet", gen)
+	if err := st.Put(ctx, key, data, ""); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(data)
+	raw, err := json.Marshal(&snapshot.Manifest{
+		SchemaVersion: snapshot.SchemaVersion,
+		GeneratedAt:   gen,
+		CrawlerID:     "test-crawler",
+		Run: snapshot.RunMetadata{
+			RunID: "test-run", SourceRevision: "test-revision", SourceURL: "https://example.com/source",
+			ConfigSHA256: hex.EncodeToString(make([]byte, sha256.Size)), CrawlerStartedAt: gen.Add(-time.Minute),
+			MethodologyStartedAt: gen.Add(-time.Minute), MethodologyVersion: snapshot.MethodologyVersion,
+			MethodologyID: "test-method",
+		},
+		Networks: map[string]snapshot.NetworkSnapshot{
+			"mainnet": {GenerationKey: key, NodeCount: 3, Bytes: len(data), SHA256: hex.EncodeToString(sum[:])},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Put(ctx, layout.ManifestKey(), raw, "application/json"); err != nil {
+		t.Fatal(err)
+	}
+
+	geo := geotest.Open(t, geotest.Network{CIDR: "8.8.8.0/24", ASN: 24940, Org: "Hetzner Online GmbH", Country: "DE", Lat: 50, Lon: 8})
+	restored := nodeset.NewWithLimit(0)
+	if _, err := restore(ctx, st, layout, restored, geo, []string{"mainnet"}); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]nodeset.Row{}
+	for _, r := range restored.SnapshotNetworks([]string{"mainnet"})["mainnet"] {
+		got[r.IP] = r
+	}
+	if r := got["8.8.8.1"]; r.ASN != 24940 || !r.Hosting || r.Country != "DE" || !r.Geolocated {
+		t.Errorf("row without geo was not filled: asn=%d hosting=%v country=%q geolocated=%v", r.ASN, r.Hosting, r.Country, r.Geolocated)
+	}
+	if r := got["8.8.8.2"]; r.ASN != 64501 || r.Org != "Stored" || r.Country != "FR" || r.Lat != 48 {
+		t.Errorf("stored geo was replaced: asn=%d org=%q country=%q lat=%v", r.ASN, r.Org, r.Country, r.Lat)
+	}
+	if r := got["8.8.9.3"]; r.IP == "" || r.Geolocated {
+		t.Errorf("unmapped row at (0,0) is still geolocated: %+v", r)
 	}
 }
 

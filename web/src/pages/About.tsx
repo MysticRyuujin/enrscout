@@ -193,17 +193,19 @@ export default function About() {
           (one EL and one CL per network).
         </p>
 
-        <h3>Residential vs. cloud hosting</h3>
+        <h3>Cloud hosting</h3>
         <p>
           Each node's IP is mapped to its autonomous system (ASN) and operator
           name via GeoLite2. We label a node as <b>cloud / datacenter</b> when
-          the operator name matches a known hosting or cloud provider (for
-          example AWS, Google, Azure, Hetzner, OVH, DigitalOcean, Contabo, and
-          similar), and <b>residential / other</b> otherwise. This is a
-          heuristic based on the operator's name, not a guarantee: a residential
-          ISP that also sells hosting, or a provider we don't yet recognize, can
-          be mislabeled. Reachability (<b>dialable</b> vs. <b>discovery-only</b>
-          ) is tracked separately and reflects whether the node advertises a
+          the ASN or operator name matches a known hosting or cloud provider
+          (for example AWS, Google, Azure, Hetzner, OVH, DigitalOcean, Contabo,
+          and similar). Every other network is <b>unknown</b>, except a few
+          known access networks: unknown includes residential ISPs, business
+          networks, and providers we don't yet recognize. Networks that mainly
+          carry VPN exits also stay unknown, because the exit hides where the
+          node runs. This is a heuristic, not a guarantee: an ISP that also
+          sells hosting can be mislabeled. Reachability (<b>dialable</b> vs.{" "}
+          <b>discovery-only</b>) is tracked separately and reflects whether the node advertises a
           usable TCP or QUIC port.
         </p>
 

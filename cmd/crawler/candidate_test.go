@@ -10,6 +10,7 @@ import (
 	"github.com/ethereum/go-ethereum/p2p/enode"
 
 	"github.com/MysticRyuujin/enrscout/internal/enrich"
+	"github.com/MysticRyuujin/enrscout/internal/enrich/geotest"
 	"github.com/MysticRyuujin/enrscout/internal/nodeset"
 )
 
@@ -183,5 +184,78 @@ func TestRetainCandidateDeclinesPromotedEndpointChange(t *testing.T) {
 	}
 	if c.retainCandidate(moved, now.Add(2*time.Minute)) {
 		t.Fatal("moved-endpoint re-sight was absorbed instead of falling back to the legacy dial")
+	}
+}
+
+func mainnetStatus() enrich.Fingerprint {
+	return enrich.Fingerprint{
+		Client: "Nethermind", Version: "v1.39.3", Network: "mainnet",
+		ForkID: forkid.ID{Hash: [4]byte{0x07, 0xc9, 0x46, 0x2e}},
+	}
+}
+
+// publishedRow adds the second Status sighting that an unsigned inbound row needs before it publishes.
+func publishedRow(t *testing.T, c *crawler, n *enode.Node) nodeset.Row {
+	t.Helper()
+	if !c.set.SetExecutionStatusAt(n.ID(), "mainnet", mainnetStatus().ForkID, time.Now().Add(time.Hour)) {
+		t.Fatal("second Status was not applied")
+	}
+	rows := c.set.SnapshotNetworks([]string{"mainnet"})["mainnet"]
+	if len(rows) != 1 {
+		t.Fatalf("snapshot rows = %d, want 1", len(rows))
+	}
+	return rows[0]
+}
+
+func TestCandidatePromotionRecordsGeo(t *testing.T) {
+	for _, direction := range []string{"inbound", "outbound"} {
+		t.Run(direction, func(t *testing.T) {
+			c := candidateCrawler(t, 10)
+			c.geo = geotest.Open(t, geotest.Network{CIDR: "8.8.8.0/24", ASN: 24940, Org: "Hetzner Online GmbH", Country: "DE", Lat: 50, Lon: 8})
+			n := seqZeroNode(t, 8)
+			now := time.Unix(1700000000, 0)
+			if !c.retainCandidate(n, now) {
+				t.Fatal("candidate was not retained")
+			}
+			if direction == "inbound" {
+				c.applyInbound(n.ID(), layerEL, mainnetStatus())
+			} else {
+				if !c.set.ClaimFingerprintAt(n.ID(), now) {
+					t.Fatal("claim failed")
+				}
+				c.finishCandidateFingerprint(n, mainnetStatus(), nil)
+			}
+			row := publishedRow(t, c, n)
+			if row.ASN != 24940 || row.Country != "DE" || !row.Geolocated || !row.Hosting {
+				t.Fatalf("promoted row: asn=%d country=%q geolocated=%v hosting=%v", row.ASN, row.Country, row.Geolocated, row.Hosting)
+			}
+		})
+	}
+}
+
+func TestLateProbeAfterInboundPromotionKeepsGeoOnStoredAddress(t *testing.T) {
+	c := candidateCrawler(t, 10)
+	c.geo = geotest.Open(t,
+		geotest.Network{CIDR: "8.8.8.0/24", ASN: 64500, Org: "Probed"},
+		geotest.Network{CIDR: "8.8.9.0/24", ASN: 64501, Org: "Moved"})
+	key, err := crypto.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	probed := enode.NewV4(&key.PublicKey, []byte{8, 8, 8, 9}, 30303, 30303)
+	moved := enode.NewV4(&key.PublicKey, []byte{8, 8, 9, 9}, 30303, 30303)
+	now := time.Unix(1700000000, 0)
+	if !c.retainCandidate(probed, now) || !c.set.ClaimFingerprintAt(probed.ID(), now) {
+		t.Fatal("candidate was not retained and claimed")
+	}
+	if !c.retainCandidate(moved, now.Add(time.Second)) {
+		t.Fatal("moved candidate was not absorbed")
+	}
+	c.applyInbound(probed.ID(), layerEL, mainnetStatus())
+	c.finishCandidateFingerprint(probed, mainnetStatus(), nil)
+
+	want := map[string]uint32{"8.8.8.9": 64500, "8.8.9.9": 64501}
+	if row := publishedRow(t, c, probed); row.ASN != want[row.IP] {
+		t.Fatalf("row at %s has AS%d, want AS%d", row.IP, row.ASN, want[row.IP])
 	}
 }

@@ -98,6 +98,7 @@ func (c *crawler) applyInbound(nid enode.ID, layer string, r enrich.Fingerprint)
 		c.applyStatus(nid, layer, r)
 	}
 	if layer == layerEL && prev == "" && r.Network != "" && c.set.NetworkOf(nid) == r.Network {
+		c.geo.Record(c.set, nid, c.set.IPOf(nid))
 		mLegacyIdentified.WithLabelValues(r.Network, "inbound").Inc()
 		mCandidateClients.WithLabelValues(candidateClientBucket(r.Client), "promoted").Inc()
 		slog.Info("candidate promoted from inbound connection", "node", nid, "network", r.Network, "client", r.Client)
@@ -220,14 +221,15 @@ func (c *crawler) finishCandidateFingerprint(n *enode.Node, r enrich.Fingerprint
 			c.set.UnclaimFingerprint(n.ID())
 			return
 		}
+		// Before the claim check: the observation already installed this endpoint, even if the claim is stale.
+		if observed.Changed {
+			c.geo.Record(c.set, n.ID(), n.IP())
+		}
 		failures, applied := c.set.SetClaimedFingerprint(n.ID(), layerEL, r.Identity(), "outbound")
 		if !applied {
 			return
 		}
 		c.set.SetHead(n.ID(), layerEL, r.Network, r.Head, r.HeadAt)
-		if observed.Changed {
-			c.geo.Record(c.set, n.ID(), n.IP())
-		}
 		if failures > 0 {
 			mFingerprintRecoveries.WithLabelValues(layerEL).Inc()
 		}
