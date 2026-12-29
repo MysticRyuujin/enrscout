@@ -299,7 +299,11 @@ carrying build provenance and an SBOM attestation:
 ghcr.io/mysticryuujin/enrscout-crawler:<tag>   # also ships enrscout-dnspublisher
 ghcr.io/mysticryuujin/enrscout-api:<tag>
 ghcr.io/mysticryuujin/enrscout-web:<tag>
+ghcr.io/mysticryuujin/enrscout-geoipupdate:<tag>
 ```
+
+The GeoIP image rebuilds the MaxMind updater and includes its entrypoint and health check.
+Use the same GeoIP environment variables and mount the database directory at `/usr/share/GeoIP`.
 
 Each tag points to a multi-platform image, so Docker automatically selects the native
 variant. On an Apple Silicon Mac, Docker Desktop runs the `linux/arm64` variant in its

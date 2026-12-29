@@ -74,11 +74,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [api, web, minio]
+        component: [api, web, geoipupdate, minio]
         arch: [amd64, arm64]
         include:
           - component: api
             dockerfile: Dockerfile.api
+          - component: geoipupdate
+            dockerfile: Dockerfile.geoipupdate
           - component: web
             dockerfile: web/Dockerfile
           - component: minio

@@ -1,0 +1,18 @@
+# syntax=docker/dockerfile:1.7
+FROM golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS build
+ARG VERSION=v8.0.0
+# Take the binary, entrypoint and health check from the same verified Go module.
+RUN CGO_ENABLED=0 go install -trimpath github.com/maxmind/geoipupdate/v8/cmd/geoipupdate@$VERSION && \
+    cd /go/pkg/mod/github.com/maxmind/geoipupdate/v8@$VERSION && \
+    install -m 755 docker/entry.sh docker/healthcheck.sh /go/bin/ && \
+    install -D -t /licenses/geoipupdate -m 644 LICENSE-*
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates jq
+COPY --from=build /go/bin/ /usr/bin/
+COPY --from=build /licenses/ /licenses/
+RUN geoipupdate -V && test -x /usr/bin/entry.sh && test -x /usr/bin/healthcheck.sh
+WORKDIR /var/lib/geoipupdate
+VOLUME ["/usr/share/GeoIP"]
+ENTRYPOINT ["/usr/bin/entry.sh"]
+HEALTHCHECK --interval=10s --timeout=10s CMD ["/usr/bin/healthcheck.sh"]
