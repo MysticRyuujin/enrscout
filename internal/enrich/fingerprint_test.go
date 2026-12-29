@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/crypto"
-	"github.com/ethereum/go-ethereum/p2p"
 	"github.com/ethereum/go-ethereum/p2p/enode"
 	"github.com/ethereum/go-ethereum/p2p/enr"
 	"github.com/ethereum/go-ethereum/p2p/rlpx"
@@ -57,29 +56,33 @@ func TestFingerprinterRequiresResourceBounds(t *testing.T) {
 	}
 }
 
+func TestCapabilityWireEncoding(t *testing.T) {
+	data, err := rlp.EncodeToBytes(capability{Name: "eth", Version: 72})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprintf("%x", data); got != "c58365746848" {
+		t.Fatalf("capability = %s, want c58365746848", got)
+	}
+}
+
 func TestDisconnectReasonDecoding(t *testing.T) {
-	for name, value := range map[string]any{
-		"list":   []p2p.DiscReason{p2p.DiscTooManyPeers},
-		"legacy": p2p.DiscTooManyPeers,
+	for name, payload := range map[string][]byte{
+		"list":   {0xc1, 0x04},
+		"legacy": {0x04},
+		// Snappy-compressed pre-Hello rejection captured from ethrex.
+		"compressed": {0x02, 0x04, 0xc1, 0x04},
 	} {
 		t.Run(name, func(t *testing.T) {
-			payload, err := rlp.EncodeToBytes(value)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := decodeDisconnect(payload); got != p2p.DiscTooManyPeers {
-				t.Fatalf("decodeDisconnect = %v, want %v", got, p2p.DiscTooManyPeers)
+			if got := decodeDisconnect(payload); got != 0x04 {
+				t.Fatalf("decodeDisconnect = %x, want 04", got)
 			}
 		})
 	}
-	// 0204c104: ethrex's snappy-compressed pre-Hello too-many-peers rejection, captured on the wire.
-	if got := decodeDisconnect([]byte{0x02, 0x04, 0xc1, 0x04}); got != p2p.DiscTooManyPeers {
-		t.Fatalf("compressed payload = %v, want %v", got, p2p.DiscTooManyPeers)
+	if got := decodeDisconnect([]byte{0xff}); got != invalidDisconnect {
+		t.Fatalf("invalid payload = %v, want %v", got, invalidDisconnect)
 	}
-	if got := decodeDisconnect([]byte{0xff}); got != p2p.DiscInvalid {
-		t.Fatalf("invalid payload = %v, want %v", got, p2p.DiscInvalid)
-	}
-	err := atProbeStage("peer_disconnect", &peerDisconnectError{Reason: p2p.DiscAlreadyConnected})
+	err := atProbeStage("peer_disconnect", &peerDisconnectError{Reason: 0x05})
 	if got := ProbeFailureKind(err); got != "peer_disconnect" {
 		t.Fatalf("failure kind = %q, want peer_disconnect", got)
 	}
@@ -133,7 +136,7 @@ func TestPassiveInboundRLPxFingerprint(t *testing.T) {
 	payload, err := rlp.EncodeToBytes(&protoHandshake{
 		Version:    baseProtoVersion,
 		Name:       "Nethermind/v1.34.0/linux-x64/dotnet9.0.8",
-		Caps:       []p2p.Cap{{Name: "eth", Version: 69}},
+		Caps:       []capability{{Name: "eth", Version: 69}},
 		ListenPort: 30303,
 		ID:         crypto.FromECDSAPub(&clientKey.PublicKey)[1:],
 	})
@@ -247,7 +250,7 @@ func TestProbeStatusRoundTrip(t *testing.T) {
 		hello, err := rlp.EncodeToBytes(&protoHandshake{
 			Version: baseProtoVersion,
 			Name:    "Nethermind/v1.39.1/linux-x64/dotnet9.0.8",
-			Caps:    []p2p.Cap{{Name: "eth", Version: 71}},
+			Caps:    []capability{{Name: "eth", Version: 71}},
 			ID:      crypto.FromECDSAPub(&serverKey.PublicKey)[1:],
 		})
 		if err != nil {
@@ -350,7 +353,7 @@ func TestProbeStatusRoundTripLegacyEth66(t *testing.T) {
 		hello, err := rlp.EncodeToBytes(&protoHandshake{
 			Version: baseProtoVersion,
 			Name:    "Geth/v1.13.0-stable/linux-amd64/go1.21.0",
-			Caps:    []p2p.Cap{{Name: "eth", Version: 66}},
+			Caps:    []capability{{Name: "eth", Version: 66}},
 			ID:      crypto.FromECDSAPub(&serverKey.PublicKey)[1:],
 		})
 		if err != nil {
@@ -505,7 +508,7 @@ func TestDecodeEthStatusRejectsNegotiatedVersionMismatch(t *testing.T) {
 }
 
 func TestNegotiatedEthVersion(t *testing.T) {
-	if got := negotiatedEthVersion([]p2p.Cap{{Name: "eth", Version: 68}, {Name: "snap", Version: 1}, {Name: "eth", Version: 72}, {Name: "eth", Version: 73}}); got != 72 {
+	if got := negotiatedEthVersion([]capability{{Name: "eth", Version: 68}, {Name: "snap", Version: 1}, {Name: "eth", Version: 72}, {Name: "eth", Version: 73}}); got != 72 {
 		t.Fatalf("negotiated version = %d, want 72", got)
 	}
 }
@@ -638,7 +641,7 @@ func TestNormalizeOS(t *testing.T) {
 }
 
 func TestFormatCaps(t *testing.T) {
-	got := formatCaps([]p2p.Cap{{Name: "eth", Version: 68}, {Name: "snap", Version: 1}})
+	got := formatCaps([]capability{{Name: "eth", Version: 68}, {Name: "snap", Version: 1}})
 	if got != "eth/68,snap/1" {
 		t.Errorf("formatCaps = %q, want eth/68,snap/1", got)
 	}
