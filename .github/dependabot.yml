@@ -4,6 +4,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      libp2p-quic:
+        patterns:
+          - github.com/libp2p/go-libp2p
+          - github.com/quic-go/quic-go
     open-pull-requests-limit: 10
     ignore:
       # Old go-libp2p tags v2-v6 resolve as +incompatible and break the update job.

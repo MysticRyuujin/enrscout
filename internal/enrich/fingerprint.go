@@ -17,7 +17,6 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/forkid"
 	"github.com/ethereum/go-ethereum/crypto"
-	"github.com/ethereum/go-ethereum/p2p"
 	"github.com/ethereum/go-ethereum/p2p/enode"
 	"github.com/ethereum/go-ethereum/p2p/enr"
 	"github.com/ethereum/go-ethereum/p2p/rlpx"
@@ -44,18 +43,25 @@ const (
 	ethRangeStatusVersion = 69
 )
 
-func ethCaps() []p2p.Cap {
-	caps := make([]p2p.Cap, 0, maxEthVersion-minEthVersion+2)
+// The devp2p Hello encodes capabilities as [name, version]. Importing the
+// full geth peer stack also pulls in its incompatible WebTransport client.
+type capability struct {
+	Name    string
+	Version uint
+}
+
+func ethCaps() []capability {
+	caps := make([]capability, 0, maxEthVersion-minEthVersion+2)
 	for v := maxEthVersion; v >= minEthVersion; v-- {
-		caps = append(caps, p2p.Cap{Name: "eth", Version: uint(v)})
+		caps = append(caps, capability{Name: "eth", Version: uint(v)})
 	}
-	return append(caps, p2p.Cap{Name: "snap", Version: 1})
+	return append(caps, capability{Name: "snap", Version: 1})
 }
 
 type protoHandshake struct {
 	Version    uint64
 	Name       string
-	Caps       []p2p.Cap
+	Caps       []capability
 	ListenPort uint64
 	ID         []byte
 	Rest       []rlp.RawValue `rlp:"tail"`
@@ -415,7 +421,7 @@ type ethStatusRange struct {
 	LatestBlockHash common.Hash
 }
 
-func exchangeEthStatus(conn *rlpx.Conn, caps []p2p.Cap, local *netconf.Network, fp *Fingerprint) error {
+func exchangeEthStatus(conn *rlpx.Conn, caps []capability, local *netconf.Network, fp *Fingerprint) error {
 	version := negotiatedEthVersion(caps)
 	if version == 0 {
 		return atProbeStage("eth_status", errors.New("peer has no mutually supported eth capability"))
@@ -495,7 +501,7 @@ func decodeEthStatus(data []byte, version uint, fp *Fingerprint) error {
 	return nil
 }
 
-func negotiatedEthVersion(caps []p2p.Cap) uint {
+func negotiatedEthVersion(caps []capability) uint {
 	var best uint
 	for _, cap := range caps {
 		if cap.Name == "eth" && cap.Version >= minEthVersion && cap.Version <= maxEthVersion && cap.Version > best {
@@ -505,19 +511,21 @@ func negotiatedEthVersion(caps []p2p.Cap) uint {
 	return best
 }
 
+const invalidDisconnect = 0xff
+
 type peerDisconnectError struct {
-	Reason p2p.DiscReason
+	Reason uint8
 }
 
 func (e *peerDisconnectError) Error() string {
-	return fmt.Sprintf("peer disconnected before hello: %s", e.Reason)
+	return fmt.Sprintf("peer disconnected before hello: %s (0x%02x)", e.label(), e.Reason)
 }
 
 // decodeDisconnect accepts the list payload, the legacy scalar encoding, and
 // snappy-compressed forms (ethrex compresses pre-Hello disconnects). Compressed
 // must be tried first: it also parses as plain RLP, with the snappy length
 // varint mimicking a bogus reason code.
-func decodeDisconnect(data []byte) p2p.DiscReason {
+func decodeDisconnect(data []byte) uint8 {
 	// Bound before decoding: snappy.Decode allocates the peer-supplied decoded length
 	// (up to 4 GiB) before it can fail, and this path runs before any size check.
 	if n, err := snappy.DecodedLen(data); err == nil && n <= maxHandshakeBytes {
@@ -530,23 +538,23 @@ func decodeDisconnect(data []byte) p2p.DiscReason {
 	if reason, ok := parseDisconnect(data); ok {
 		return reason
 	}
-	return p2p.DiscInvalid
+	return invalidDisconnect
 }
 
-func parseDisconnect(data []byte) (p2p.DiscReason, bool) {
+func parseDisconnect(data []byte) (uint8, bool) {
 	s := rlp.NewStream(bytes.NewReader(data), 100)
 	kind, _, err := s.Kind()
 	if err != nil {
-		return p2p.DiscInvalid, false
+		return invalidDisconnect, false
 	}
 	if kind == rlp.List {
 		if _, err := s.List(); err != nil {
-			return p2p.DiscInvalid, false
+			return invalidDisconnect, false
 		}
 	}
-	var reason p2p.DiscReason
+	var reason uint8
 	if err := s.Decode(&reason); err != nil {
-		return p2p.DiscInvalid, false
+		return invalidDisconnect, false
 	}
 	return reason, true
 }
@@ -558,34 +566,39 @@ func ProbeDisconnectReason(err error) string {
 	if !errors.As(err, &de) {
 		return ""
 	}
-	switch de.Reason {
-	case p2p.DiscRequested:
+	return de.label()
+}
+
+// Disconnect codes are defined by the devp2p base protocol.
+func (e *peerDisconnectError) label() string {
+	switch e.Reason {
+	case 0x00:
 		return "requested"
-	case p2p.DiscNetworkError:
+	case 0x01:
 		return "network_error"
-	case p2p.DiscProtocolError:
+	case 0x02:
 		return "protocol_error"
-	case p2p.DiscUselessPeer:
+	case 0x03:
 		return "useless_peer"
-	case p2p.DiscTooManyPeers:
+	case 0x04:
 		return "too_many_peers"
-	case p2p.DiscAlreadyConnected:
+	case 0x05:
 		return "already_connected"
-	case p2p.DiscIncompatibleVersion:
+	case 0x06:
 		return "incompatible_version"
-	case p2p.DiscInvalidIdentity:
+	case 0x07:
 		return "invalid_identity"
-	case p2p.DiscQuitting:
+	case 0x08:
 		return "quitting"
-	case p2p.DiscUnexpectedIdentity:
+	case 0x09:
 		return "unexpected_identity"
-	case p2p.DiscSelf:
+	case 0x0a:
 		return "self"
-	case p2p.DiscReadTimeout:
+	case 0x0b:
 		return "read_timeout"
-	case p2p.DiscSubprotocolError:
+	case 0x10:
 		return "subprotocol_error"
-	case p2p.DiscInvalid:
+	case invalidDisconnect:
 		return "invalid"
 	default:
 		return "unknown"
@@ -704,10 +717,10 @@ func NormalizeOS(raw string) string {
 	}
 }
 
-func formatCaps(caps []p2p.Cap) string {
+func formatCaps(caps []capability) string {
 	out := make([]string, 0, len(caps))
 	for _, c := range caps {
-		out = append(out, c.String())
+		out = append(out, fmt.Sprintf("%s/%d", c.Name, c.Version))
 	}
 	return strings.Join(out, ",")
 }
