@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ACCENT, CATEGORICAL, num } from "../theme";
 import type { ReadinessCounts, ReadinessPoint } from "../types";
 
@@ -103,20 +103,22 @@ export default function ReadinessTrend({
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(720);
+  const [containerWidth, setContainerWidth] = useState(280);
+  const width = Math.max(280, containerWidth);
   const [hover, setHover] = useState<number | null>(null);
   const [tipWidth, setTipWidth] = useState(180);
 
   useLayoutEffect(() => {
     if (tip.current) setTipWidth(tip.current.offsetWidth);
-  }, [hover, width, input]);
+  }, [hover, containerWidth, input]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([entry]) =>
-      setWidth(Math.max(280, Math.floor(entry.contentRect.width))),
-    );
+    // ResizeObserver can deliver its first measurement after the initial paint.
+    const measure = () => setContainerWidth(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -209,18 +211,19 @@ export default function ReadinessTrend({
   };
 
   const hp = hover === null ? null : points[hover];
-  const tipLeft = (px: number) =>
-    Math.max(
-      0,
-      Math.min(px > width / 2 ? px - 12 - tipWidth : px + 12, width - tipWidth),
-    );
+  const tipLeft = (svgX: number) => {
+    const px = (svgX * containerWidth) / width;
+    const left = px > containerWidth / 2 ? px - 12 - tipWidth : px + 12;
+    return Math.max(0, Math.min(left, containerWidth - tipWidth));
+  };
   const ticks = [0, 0.25, 0.5, 0.75, 1];
 
   return (
     <div className="trend" ref={wrap}>
       <svg
-        width={width}
+        width="100%"
         height={H}
+        viewBox={`0 0 ${width} ${H}`}
         role="img"
         aria-label="Share of current-fork identities ready for the fork over time"
       >
@@ -250,7 +253,7 @@ export default function ReadinessTrend({
           className="trend-axis"
           x={PAD.left + plotW}
           y={H - 8}
-          textAnchor="end"
+          textAnchor={plotW < 200 ? "start" : "end"}
         >
           {new Date(t0 * 1000).toDateString() ===
           new Date(t1 * 1000).toDateString()
