@@ -1,0 +1,51 @@
+name: Scan release images
+
+on:
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  scan:
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [crawler, api, web]
+        arch: [amd64, arm64]
+    steps:
+      - name: Scan published image
+        env:
+          COMPONENT: ${{ matrix.component }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          trivy image --image-src remote --platform "linux/$ARCH" \
+            --scanners vuln --severity HIGH,CRITICAL --exit-code 1 \
+            "ghcr.io/$owner/enrscout-$COMPONENT:latest"
+
+  # Alpine advisories can miss the NGINX packages in the upstream image.
+  nginx:
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compare published NGINX with upstream mainline
+        run: |
+          nginx_version() {
+            docker buildx imagetools inspect "$1" --format '{{json .Image}}' |
+              jq -er '."linux/amd64".config.Env[] | select(startswith("NGINX_VERSION=")) | split("=")[1]'
+          }
+          published=$(nginx_version "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/enrscout-web:latest")
+          upstream=$(nginx_version nginx/nginx-unprivileged:alpine)
+          echo "Published NGINX $published, upstream $upstream"
+          if dpkg --compare-versions "$published" lt "$upstream"; then
+            echo "::error::The published web image uses an older NGINX release."
+            exit 1
+          fi
