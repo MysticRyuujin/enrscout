@@ -1,6 +1,6 @@
 import type { Layer } from "@deck.gl/core";
 import { ScatterplotLayer, TextLayer } from "@deck.gl/layers";
-import { MapboxOverlay } from "@deck.gl/mapbox";
+import { MapLibreOverlay } from "@deck.gl/maplibre";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // ?worker&url, not ?url: only Vite's worker pipeline bundles in the sibling chunk the worker imports.
@@ -119,7 +119,7 @@ export default function WorldMap({
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const overlayRef = useRef<MapboxOverlay | null>(null);
+  const overlayRef = useRef<MapLibreOverlay | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const clusters = useMemo(() => {
     const grouped = new Map<string, MapPoint[]>();
@@ -198,7 +198,7 @@ export default function WorldMap({
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     map.on("style.load", () => restyleBasemap(map));
-    const overlay = new MapboxOverlay({ interleaved: false });
+    const overlay = new MapLibreOverlay({ interleaved: false });
     map.addControl(overlay);
     mapRef.current = map;
     overlayRef.current = overlay;
