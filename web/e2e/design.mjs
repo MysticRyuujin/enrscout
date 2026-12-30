@@ -75,6 +75,20 @@ await page.route(/\/api\/v1\/(stats|meta)(\?|$)/, async (route) => {
   await route.fulfill({ response, json: body });
 });
 
+// The settled screenshot misses overflow before the first ResizeObserver callback.
+await page.addInitScript(() => {
+  if (location.pathname !== "/forks") return;
+  const observer = new MutationObserver(() => {
+    const chart = document.querySelector(".trend svg");
+    if (!chart) return;
+    observer.disconnect();
+    requestAnimationFrame(() => {
+      window.trendOverflow = chart.clientWidth - chart.parentElement.clientWidth;
+    });
+  });
+  observer.observe(document, { childList: true, subtree: true });
+});
+
 async function goto(path) {
   const url = `${BASE}${path}${path.includes("?") ? "&" : "?"}network=${NETWORK}`;
   await page.goto(url, { waitUntil: "networkidle", timeout: 30000 });
@@ -82,6 +96,10 @@ async function goto(path) {
 }
 
 const RULES = {
+  trendFitsOnFirstFrame() {
+    if (!document.querySelector(".trend svg")) return [];
+    return window.trendOverflow <= 0 ? [] : [`overflow: ${window.trendOverflow}px`];
+  },
   noHorizontalScroll() {
     const doc = document.documentElement;
     const limit = window.innerWidth + 1;
